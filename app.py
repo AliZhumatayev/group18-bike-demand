@@ -222,9 +222,9 @@ if actual is not None:
                    delta_color="off")
     seen = "was **never seen** by the model (hold-out test period)" if ts >= HOLDOUT_START else \
         "was part of the **training** period"
-    st.caption(f"This hour {seen}. Typical error on the hold-out (Aug-Dec 2012): about ±39 bikes/hour (MAE).")
+    st.caption(f"This hour {seen}. Typical error on the hold-out (Aug-Dec 2012): about ±41 bikes/hour (MAE).")
 else:
-    st.caption("Typical error of the model on unseen months (Aug-Dec 2012): about ±39 bikes/hour (MAE). "
+    st.caption("Typical error of the model on unseen months (Aug-Dec 2012): about ±41 bikes/hour (MAE). "
                "The calendar-only model is a separate model without weather inputs: the reference of our "
                "research question.")
 
