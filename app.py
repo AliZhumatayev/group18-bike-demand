@@ -12,6 +12,8 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import threading  # noqa: E402
+from matplotlib.figure import Figure  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import requests  # noqa: E402
@@ -46,6 +48,11 @@ def load():
 
 
 full, calendar_only, explainer, feature_names, data = load()
+
+
+@st.cache_resource
+def plot_lock():
+    return threading.Lock()
 
 
 @st.cache_data
@@ -232,10 +239,26 @@ exp = shap.Explanation(values=sv.values[0], base_values=float(sv.base_values[0])
                        feature_names=[label(n) for n in feature_names])
 left, right = st.columns([3, 2])
 with left:
-    plt.figure(figsize=(7, 5))
-    shap.plots.waterfall(exp, max_display=10, show=False)
-    plt.title("Contributions on the log scale (log1p of bikes/hour)", fontsize=10)
-    st.pyplot(plt.gcf(), clear_figure=True)
+    try:  # pyplot is global state: one plot at a time across all sessions of the server
+        with plot_lock():
+            plt.close("all")
+            plt.figure(figsize=(7, 5))
+            shap.plots.waterfall(exp, max_display=10, show=False)
+            fig = plt.gcf()
+            plt.title("Contributions on the log scale (log1p of bikes/hour)", fontsize=10)
+            st.pyplot(fig)
+            plt.close(fig)
+    except Exception:  # fallback without pyplot: a plain bar chart of the 10 largest contributions
+        plt.close("all")
+        top = np.argsort(-np.abs(exp.values))[:10][::-1]
+        fig = Figure(figsize=(7, 5))
+        ax = fig.subplots()
+        ax.barh([exp.feature_names[i] for i in top], exp.values[top],
+                color=["#ff0051" if exp.values[i] > 0 else "#008bfb" for i in top])
+        ax.axvline(0, color="k", lw=0.8)
+        ax.set_xlabel("SHAP value (log1p scale): + raises, - lowers the forecast")
+        fig.tight_layout()
+        st.pyplot(fig)
 with right:
     st.markdown(f"The model starts from an **average hour ≈ {np.expm1(exp.base_values):.0f} bikes** and multiplies "
                 "it by the effect of each feature (SHAP values are on the log scale, so +0.69 ≈ ×2).")
