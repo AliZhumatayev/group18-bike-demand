@@ -214,9 +214,11 @@ weather_factor = float(np.exp(sv.values[0][weather_cols].sum()))
 weather_bikes = pred_full - pred_full / weather_factor
 
 cols = st.columns(4 if actual is not None else 3)
-cols[0].metric("Forecast with weather (bikes/hour)", f"{pred_full:.0f}")
-cols[1].metric("Effect of the weather inputs (SHAP)", f"×{weather_factor:.2f}", f"{weather_bikes:+.0f} bikes")
-cols[2].metric("Calendar-only model (bikes/hour)", f"{pred_cal:.0f}")
+cols[0].metric("Forecast with weather (bikes/hour)", f"{pred_full:.0f}",
+               f"{pred_full - pred_cal:+.0f} vs calendar-only model")
+cols[1].metric("Calendar-only model (bikes/hour)", f"{pred_cal:.0f}")
+cols[2].metric("Weather effect inside the model (SHAP)", f"×{weather_factor:.2f}",
+               f"{weather_bikes:+.0f} vs average weather")
 if actual is not None:
     cols[3].metric("Actually rented (dataset)", f"{actual}", f"model error {pred_full - actual:+.0f}",
                    delta_color="off")
@@ -224,9 +226,9 @@ if actual is not None:
         "was part of the **training** period"
     st.caption(f"This hour {seen}. Typical error on the hold-out (Aug-Dec 2012): about ±41 bikes/hour (MAE).")
 else:
-    st.caption("Typical error of the model on unseen months (Aug-Dec 2012): about ±41 bikes/hour (MAE). "
-               "The calendar-only model is a separate model without weather inputs: the reference of our "
-               "research question.")
+        st.caption("Typical error of the model on unseen months (Aug-Dec 2012): about ±41 bikes/hour (MAE). "
+               "The first difference compares two separate models (our research question); the SHAP effect "
+               "compares this weather with average weather inside the same model, so the two numbers differ.")
 
 # ---------------- SHAP explanation ----------------
 st.subheader("Why this number? SHAP explanation")
